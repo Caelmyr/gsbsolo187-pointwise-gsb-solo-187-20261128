@@ -124,3 +124,10 @@ dialog label{display:block;margin:9px 0}
 #control-patches{margin:9px 0;display:grid;gap:7px}
 .control-patch-fields{display:grid;gap:5px;grid-template-columns:1fr;min-width:0}
 .control-patch-fields > :is(button,select,input){width:100%}
+.verdict-ok{padding:8px 10px;border:1px solid #b9cf9b;background:#e9f2dd;border-radius:4px;color:#3c5226}
+.verdict-bad{padding:8px 10px;border:1px solid #d9b0a4;background:#f7e6e1;border-radius:4px;color:#8a3b27}
+.adoption-card{margin:10px 0;padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-radius:5px}
+.adoption-row{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px solid var(--line);font-size:12px}
+.adoption-row:last-child{border-bottom:0}
+.adoption-row span{color:var(--soft)}
+.adoption-row strong{color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}

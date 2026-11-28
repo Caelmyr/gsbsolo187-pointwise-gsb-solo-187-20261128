@@ -32,7 +32,7 @@ class Operation:
 
 TOOLS = OrderedDict([
     ("balance-ledger", Operation("Balance tag ledger", "Display balance", 1, 1, "line", balance_witness.balance_ledger,
-                                  {"mass_code_zero":20,"mass_code_step":30,"clip_mass":2}, "selection", "grams and mm")),
+                                  {"mass_code_zero":20,"mass_code_step":30,"clip_mass":2,"adopted_purpose":"most-stable"}, "selection", "grams and mm")),
     ("hanging-proof", Operation("Hanging proof", "Display balance", 2, 2, "none", balance_witness.hanging_witness,
                                   {"green_gap":44}, "selection", "mm")),
     ("balance-row", Operation("Native balance row", "Display balance", 1, 1, "line", balance_witness.native_balance_row,

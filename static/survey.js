@@ -9,7 +9,9 @@ const labels = {
   min_change:"Minimum crossing contrast", shift_x:"Horizontal shift (px)", shift_y:"Vertical shift (px)",
   second_shift_x:"Second photo horizontal shift (px)", second_shift_y:"Second photo vertical shift (px)",
   overlap_difference:"Overlap light difference", dark_limit:"Maximum groove light",
-  mass_code_zero:"Mass indicator zero", mass_code_step:"Mass code per gram", clip_mass:"Clip weight in grams", green_gap:"Live mark channel margin", plate_light_floor:"Plate light floor", plate_change_limit:"Plate light change", dark_floor:"Dark plate mark limit", band_px:"Plate band depth",
+  mass_code_zero:"Mass indicator zero", mass_code_step:"Mass code per gram", clip_mass:"Clip weight in grams",
+  adopted_purpose:"Adopted purpose", unread_mass_range:"Unreadable tag mass range (g)",
+  clips:"Given clip placements (x and placeholder half-width)", green_gap:"Live mark channel margin", plate_light_floor:"Plate light floor", plate_change_limit:"Plate light change", dark_floor:"Dark plate mark limit", band_px:"Plate band depth",
   gap_ceiling:"Dark gap light threshold",
   cell_px:"Section cell size (px)", rim_px:"Optical border width (px)", minimum_light:"Minimum original light",
   descriptor:"Image cue", radius:"Sampling radius (px)", gain_limit:"Maximum channel gain",
@@ -262,9 +264,13 @@ async function listSpots() {
 }
 function configureField(key, initial) {
   const label = make("label", itemLabel(key), "field");
-  const options = {descriptor:["blue_trace","copper_tone","shade"], model:["translation","rigid","affine"], palette:Object.keys(palettes)};
+  const options = {
+    descriptor:["blue_trace","copper_tone","shade"], model:["translation","rigid","affine"],
+    palette:Object.keys(palettes),
+    adopted_purpose:[["most-stable","Most stable (minimax absolute deviation)"],["seal-visible","Protection seal must stay visible"]],
+  };
   const entry = options[key] ? make("select") : make("input");
-  if (options[key]) entry.append(...options[key].map(value => option(value,value)));
+  if (options[key]) entry.append(...options[key].map(value => option(Array.isArray(value) ? value[0] : value, Array.isArray(value) ? value[1] : value)));
   if (typeof initial === "number") {
     entry.type = "number";
     entry.step = "any";
@@ -285,8 +291,8 @@ function updateFields() {
     none:"Click a pixel for a RGB reading.",
   };
   element("drawing-instructions").textContent = {
-    "balance-ledger":"Mark the original field. Give the instrument mass-code sites, the ruler datum and the seal.",
-    "hanging-proof":"Choose the actual saved hanger datum while viewing the balancing gauge photograph.",
+    "balance-ledger":"Mark the original field. Give the three mass-code sites, the ruler datum, the seal and the two given clip placements. Supply the unreadable tag mass range when a tag cannot be read.",
+    "hanging-proof":"Choose the actual saved balance receipt from the dropdown and the same-grid bench photograph. The live green mark must fall inside the saved directed range.",
     "balance-row":"Mark two ends of an original balance row.",
     "plate-ledger":"Mark two corners of the original coating patch.",
     "plate-repeat":"Choose a saved display plate patch or mark another area.",
@@ -299,7 +305,7 @@ function updateFields() {
     classify:{training:[{land:"blue_trace",points:[[36,58],[52,58],[52,74],[36,74]]},
                         {land:"copper_tone",points:[[253,58],[272,58],[272,74],[253,74]]}]},
     scale:{references:[{points:[[30,278],[62,278]],length_mm:.64}]},
-    "balance-ledger":{points:[[70,53],[406,224]],origin_x:235,witness_row:161,witness_halfwidth:26,mass_marks:[[167,100],[246,100],[299,100]],clip_x:246,stamp:[246,140]},
+    "balance-ledger":{points:[[70,53],[406,224]],origin_x:235,witness_row:161,witness_halfwidth:26,mass_marks:[[167,100],[246,100],[299,100]],clips:[{x:220,halfwidth:8},{x:246,halfwidth:8}],stamp:[246,140],unread_mass_range:{low:0,high:3},adopted_purpose:"most-stable"},
     "hanging-proof":{},
     "balance-row":{points:[[116,161],[355,161]],row:161},
     "plate-ledger":{points:[[286,67],[398,97]]},
@@ -351,8 +357,12 @@ function configureControlPatches(example) {
 }
 
 const savedInput = {
-  "hanging-proof": {source:"balance-ledger", parameter:"balance_finding", label:"Saved balance tags", pairOriginal:true,
-    readout:guide => guide.bounds_xyxy.join(", ")},
+  "hanging-proof": {source:"balance-ledger", parameter:"balance_finding", label:"Saved balance receipt", pairOriginal:true,
+    readout:guide => {
+      const range = guide.adopted_balance_range_mm;
+      const span = range ? ` · range ${range.low} to ${range.high} mm` : "";
+      return `clip ${guide.adopted_clip_index ?? "?"}${span}`;
+    }},
   "plate-repeat": {source:"plate-ledger", parameter:"plate_finding", label:"Saved display plate",
     readout:guide => guide.bounds_xyxy.join(", ")},
 };
@@ -406,6 +416,10 @@ function inputForMeasurement(save) {
     const advanced = JSON.parse(custom || element("advanced").placeholder);
     if (!advanced || typeof advanced !== "object" || Array.isArray(advanced)) throw new Error("Advanced parameters must be a JSON object.");
     Object.assign(params, advanced);
+    // Explicit form-field choices win over the advanced JSON text.
+    for (const input of document.querySelectorAll("[data-parameter]")) {
+      if (input.value) params[input.dataset.parameter] = input.type === "number" ? Number(input.value) : input.value;
+    }
   }
   if (state.points.length) {
     if (tool.drawing === "pair" && state.points.length !== 2) throw new Error("Mark two locations on the image.");
@@ -463,6 +477,25 @@ function reportData(target, report) {
   const result = [];
   if (report.legend) result.push(make("p",report.legend));
   if (report.decision?.reason) result.push(make("p",report.decision.reason));
+  if (report.adoption) {
+    const card = make("div", undefined, "adoption-card");
+    const lines = [
+      ["Adopted purpose", report.adoption.purpose === "seal-visible" ? "Protection seal must stay visible" : "Most stable (minimax absolute deviation)"],
+      ["Selected clip", `#${report.adoption.selected_clip_index} at x ${report.adoption.selected_clip_x}`],
+      ["Ruler origin x", report.adoption.ruler_origin_x],
+      ["Directed balance range (mm)", `${report.adoption.directed_balance_range_mm.low} to ${report.adoption.directed_balance_range_mm.high}`],
+      ["Worst absolute deviation (mm)", report.adoption.worst_absolute_deviation_mm],
+      ["Protection seal visible", report.adoption.seal_visible ? "Yes" : "No"],
+      ["Most stable clip", `#${report.adoption.most_stable_clip_index}`],
+      ["Seal-visible clip", report.adoption.seal_visible_clip_index ? `#${report.adoption.seal_visible_clip_index}` : "No clip keeps the seal visible"],
+    ];
+    for (const [name, value] of lines) {
+      const row = make("div", undefined, "adoption-row");
+      row.append(make("span", name), make("strong", String(value)));
+      card.append(row);
+    }
+    result.push(card);
+  }
   if (report.profile) {
     const profile = profileChart(report.profile);
     if (profile) result.push(profile);
@@ -499,6 +532,14 @@ async function measure(save) {
     element("analysis-title").textContent = report.title;
     metrics(element("analysis-stats"), report.statistics);
     reportData(element("analysis-details"), report);
+    if (report.position) {
+      const pos = report.position;
+      const verdict = pos.pending_measurement
+        ? "Pending: the live green mark cannot be read; the original photograph must not be used as this measurement."
+        : `Directed balance ${pos.directed_balance_mm} mm against saved range ${pos.saved_directed_range_mm.low} to ${pos.saved_directed_range_mm.high} mm — ${pos.within_saved_range ? "inside (verifiable)" : "outside (cannot verify)"}.`;
+      const banner = make("p", verdict, pos.within_saved_range ? "verdict-ok" : "verdict-bad");
+      element("analysis-details").prepend(banner);
+    }
     notice(save ? "Finding saved." : "Measurement complete.");
     if (save) {
       await listFindings();
