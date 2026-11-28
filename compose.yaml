@@ -1,0 +1,15 @@
+name: balancefolio-190
+services:
+  workbench:
+    build: .
+    image: balancefolio-inspection:190
+    init: true
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:${BALANCEFOLIO_PORT:-8269}:8080"
+    environment:
+      BALANCEFOLIO_DATA: /data
+    volumes:
+      - survey-evidence:/data
+volumes:
+  survey-evidence:
