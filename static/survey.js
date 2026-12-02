@@ -17,6 +17,7 @@ const labels = {
   footprint_px:"Search footprint (px)", minimum_pixels:"Minimum pixels", reference_area_mm2:"Known area (mm²)",
   magenta_floor:"Copper tone colour cue", cyan_floor:"Cyan contrast", threshold_margin:"Cue ambiguity",
   minimum_clearance_mm:"Minimum image margin (mm)", maximum_blue_trace_cue:"Maximum blue trace cue",
+  coupling_stiffness_n_mm:"Coupling spring stiffness (N/mm)", centering_stiffness_n_mm:"Centring spring stiffness (N/mm)",
 };
 const palettes = {
   relief:"linear-gradient(90deg,#1a2632,#315856,#769071,#d2bd83,#fcf0ca)",
@@ -290,6 +291,8 @@ function updateFields() {
     "balance-row":"Mark two ends of an original balance row.",
     "plate-ledger":"Mark two corners of the original coating patch.",
     "plate-repeat":"Choose a saved display plate patch or mark another area.",
+    "spring-ledger":"Mark the fixed zero seat and each actual spring ear, then give zero_seat and spring_ears in Additional parameters.",
+    "spring-repeat":"Choose the saved Display plate ledger and give the two signed receipt rows in Additional parameters.",
   }[operation()] || instructions[tool.drawing];
   element("parameter-fields").replaceChildren(...Object.entries(tool.defaults).map(([field, value]) => configureField(field,value)));
   element("advanced").value = "";
@@ -304,6 +307,12 @@ function updateFields() {
     "balance-row":{points:[[116,161],[355,161]],row:161},
     "plate-ledger":{points:[[286,67],[398,97]]},
     "plate-repeat":{points:[[286,67],[398,97]]},
+    "spring-ledger":{zero_seat:[235,160],spring_ears:[[160,85],[310,85],[310,235],[160,235]],
+      coupling_stiffness_n_mm:1,centering_stiffness_n_mm:1},
+    "spring-repeat":{horizontal_force:{horizontal_zero:[120,160],horizontal_pointer:[120,160],
+        vertical_zero:[120,160],vertical_pointer:[120,160]},
+      vertical_force:{horizontal_zero:[120,160],horizontal_pointer:[120,160],
+        vertical_zero:[120,160],vertical_pointer:[120,160]}},
   };
   element("advanced").placeholder = JSON.stringify(examples[operation()] || {});
   configureControlPatches(state.current?.measurement.synthetic && examples[operation()]);
@@ -355,6 +364,8 @@ const savedInput = {
     readout:guide => guide.bounds_xyxy.join(", ")},
   "plate-repeat": {source:"plate-ledger", parameter:"plate_finding", label:"Saved display plate",
     readout:guide => guide.bounds_xyxy.join(", ")},
+  "spring-repeat": {source:"spring-ledger", parameter:"spring_finding", label:"Saved spring loading sheet",
+    readout:guide => "zero " + guide.zero_seat_px.join(", ") + " · ear " + guide.selected_ear_px.join(", ")},
 };
 
 function updateSavedOriginalField() {

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import colour, colour_change, cover, contours, inlets, lineaments, balance_witness, plate_care, mosaic, patch_grid, native_check, objects, optical_quality, quality, reflectance, registration, render, routes, scale, texture, transects
+from . import colour, colour_change, cover, contours, inlets, lineaments, balance_witness, plate_care, spring_rig, mosaic, patch_grid, native_check, objects, optical_quality, quality, reflectance, registration, render, routes, scale, texture, transects
 from .store import hash_data, json_text
 from .values import InputError, mapping, record_id, sequence
 
@@ -43,6 +43,10 @@ TOOLS = OrderedDict([
                                  {"plate_light_floor":.48}, "selection", "linear light")),
     ("plate-repeat", Operation("Display plate repeat", "Display plate", 1, 1, "line", plate_care.plate_repeat,
                                  {"plate_light_floor":.48}, "selection", "linear light")),
+    ("spring-ledger", Operation("Display plate ledger", "Display plate", 1, 1, "line", spring_rig.spring_ledger,
+                                 {"coupling_stiffness_n_mm":1.,"centering_stiffness_n_mm":1.}, "selection", "N and mm")),
+    ("spring-repeat", Operation("Display plate repeat", "Display plate", 1, 1, "none", spring_rig.spring_repeat,
+                                 {}, "selection", "N and mm")),
     ("plate-bands", Operation("Native display plate bands", "Display plate", 1, 1, "line", plate_care.plate_bands,
                                 {"band_px":10,"plate_light_floor":.48}, "selection", "linear light")),
     ("plate-cells", Operation("Native display plate color cells", "Display plate", 1, 1, "polygon", plate_care.plate_cells,
